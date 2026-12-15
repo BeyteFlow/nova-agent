@@ -20,6 +20,9 @@ public sealed class Message
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public int? TokenCount { get; set; }
     public string Status { get; set; } = "complete";
+    /// <summary>Comma-separated tool names this turn used, in call order.</summary>
+    public string? Tools { get; set; }
+    public int? DurationMs { get; set; }
 }
 
 public static class MessageRole

@@ -147,3 +147,26 @@ public class SettingsDefaultsTests
         Assert.Equal(isCloud, ProviderKind.IsCloud(kind));
     }
 }
+
+public class ModelDiscoveryTests
+{
+    [Fact]
+    public void Reads_openai_model_ids()
+    {
+        const string body = """{"object":"list","data":[{"id":"gpt-x","object":"model"},{"id":"a-model"}]}""";
+        Assert.Equal(["a-model", "gpt-x"], Nova.Infrastructure.Providers.ModelDiscovery.Parse(body));
+    }
+
+    [Fact]
+    public void Reads_ollama_model_names()
+    {
+        const string body = """{"models":[{"name":"qwen3.5:4b"},{"name":"llama3.2:3b"}]}""";
+        Assert.Equal(["llama3.2:3b", "qwen3.5:4b"], Nova.Infrastructure.Providers.ModelDiscovery.Parse(body));
+    }
+
+    [Fact]
+    public void Returns_nothing_for_an_unexpected_shape()
+    {
+        Assert.Empty(Nova.Infrastructure.Providers.ModelDiscovery.Parse("""{"error":"nope"}"""));
+    }
+}

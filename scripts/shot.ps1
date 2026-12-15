@@ -15,6 +15,8 @@ public class Shot {
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
     [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+    [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+    [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int attr, out RECT r, int size);
     public struct RECT { public int Left, Top, Right, Bottom; }
 }
 "@
@@ -32,12 +34,15 @@ for ($i = 0; $i -lt 60; $i++) {
 $h = $p.MainWindowHandle
 if ($h -eq [IntPtr]::Zero) { throw "window not found" }
 
-[Shot]::ShowWindow($h, 9) | Out-Null
+# Restore only if minimized: repeated ShowWindow calls leave the frame DWM-cloaked.
+if ([Shot]::IsIconic($h)) { [Shot]::ShowWindow($h, 9) | Out-Null }
 [Shot]::SetWindowPos($h, [IntPtr](-1), 0, 0, 0, 0, 0x0003) | Out-Null
 Start-Sleep -Milliseconds 1200
 
 $r = New-Object Shot+RECT
-[Shot]::GetWindowRect($h, [ref]$r) | Out-Null
+# Visible frame, not the window rect: the two differ by the invisible resize border.
+$dwm = [Shot]::DwmGetWindowAttribute($h, 9, [ref]$r, 16)
+if ($dwm -ne 0) { [Shot]::GetWindowRect($h, [ref]$r) | Out-Null }
 $w = $r.Right - $r.Left
 $hgt = $r.Bottom - $r.Top
 

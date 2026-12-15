@@ -1,0 +1,96 @@
+@* In-app confirm/prompt sheet. WebView2's native confirm() is titled "0.0.0.1 says". *@
+@if (_open)
+{
+    <div class="modal-overlay" @onmousedown="Cancel">
+        <div class="modal" @onmousedown:stopPropagation="true" @onclick:stopPropagation="true">
+            <h3>@_title</h3>
+            @if (!string.IsNullOrEmpty(_message))
+            {
+                <p>@_message</p>
+            }
+
+            @if (_prompt)
+            {
+                <input class="input" @ref="_input" @bind="_value" @bind:event="oninput"
+                       @onkeydown="OnKeyDown" />
+            }
+
+            <div class="modal-actions">
+                <button class="btn ghost" @onclick="Cancel">Cancel</button>
+                <button class="btn @(_danger ? "danger" : "primary")" @onclick="Confirm">@_confirmLabel</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private bool _open;
+    private bool _prompt;
+    private bool _danger;
+    private string _title = "";
+    private string? _message;
+    private string _value = "";
+    private string _confirmLabel = "OK";
+    private ElementReference _input;
+    private TaskCompletionSource<string?>? _result;
+
+    /// <summary>Shows the sheet and completes when the user answers: null means cancel.</summary>
+    public Task<string?> AskAsync(string title, string? message = null, string confirmLabel = "OK", bool danger = false)
+    {
+        _prompt = false;
+        return ShowAsync(title, message, confirmLabel, danger, "");
+    }
+
+    /// <summary>Same, with a text box pre-filled. Empty/cancelled comes back as null.</summary>
+    public Task<string?> PromptAsync(string title, string value, string confirmLabel = "Save")
+    {
+        _prompt = true;
+        _value = value;
+        return ShowAsync(title, null, confirmLabel, false, value);
+    }
+
+    private Task<string?> ShowAsync(string title, string? message, string confirmLabel, bool danger, string value)
+    {
+        _title = title;
+        _message = message;
+        _confirmLabel = confirmLabel;
+        _danger = danger;
+        _value = value;
+        _result = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _open = true;
+
+        // The caller is still awaiting this task, so Blazor will not re-render on its own.
+        StateHasChanged();
+        return _result.Task;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_open && _prompt)
+        {
+            try { await _input.FocusAsync(); } catch { /* focus is a nicety */ }
+        }
+    }
+
+    private void OnKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter") Confirm();
+        else if (args.Key == "Escape") Cancel();
+    }
+
+    private void Confirm()
+    {
+        var value = _prompt ? _value.Trim() : "";
+        Close(_prompt && value.Length == 0 ? null : value);
+    }
+
+    private void Cancel() => Close(null);
+
+    private void Close(string? value)
+    {
+        _open = false;
+        var result = _result;
+        _result = null;
+        result?.TrySetResult(value);
+    }
+}

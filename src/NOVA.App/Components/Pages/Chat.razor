@@ -22,6 +22,10 @@
     <header class="chat-head">
         <div class="chat-title">
             <h2>@_title</h2>
+            @if (_conversationId is not null)
+            {
+                <button class="title-edit" @onclick="RenameAsync" title="Rename conversation">✎</button>
+            }
         </div>
 
         <div class="model-picker">
@@ -32,7 +36,7 @@
                 }
             </select>
 
-            <input class="input" style="width:210px" list="model-options" @bind="_model" disabled="@_busy" placeholder="model" />
+            <input class="input" style="width:210px" list="model-options" @bind="_model" title="@_model" disabled="@_busy" placeholder="model" />
             <datalist id="model-options">
                 @foreach (var m in _models)
                 {
@@ -65,24 +69,65 @@
         else
         {
             <div class="thread">
+                @{
+                    var lastAnswerId = _messages.LastOrDefault(x => x.Role == MessageRole.Assistant)?.Id ?? 0;
+                }
                 @foreach (var m in _messages)
                 {
-                    <div class="msg @(m.Role == MessageRole.User ? "msg-user" : "msg-assistant")">
+                    var isUser = m.Role == MessageRole.User;
+                    var isLastAnswer = !isUser && m.Id == lastAnswerId;
+
+                    <div class="msg @(isUser ? "msg-user" : "msg-assistant")">
                         <div class="msg-meta">
-                            <span class="msg-role">@(m.Role == MessageRole.User ? "you" : "nova")</span>
+                            <span class="msg-role">@(isUser ? "you" : "nova")</span>
                             <span>@m.CreatedAt.ToLocalTime().ToString("HH:mm")</span>
                             @if (!string.IsNullOrEmpty(m.ModelId))
                             {
                                 <span>@m.ModelId</span>
                             }
                         </div>
-                        @if (m.Role == MessageRole.User)
+
+                        @if (isUser)
                         {
                             <div class="msg-body">@m.Content</div>
                         }
                         else
                         {
                             <div class="msg-body">@((MarkupString)Markdown.ToHtml(m.Content))</div>
+
+                            @if (ToolsOf(m).Count > 0)
+                            {
+                                <div class="msg-tools">
+                                    @foreach (var tool in ToolsOf(m))
+                                    {
+                                        <span class="tool-chip done">⚙ @tool ok</span>
+                                    }
+                                </div>
+                            }
+
+                            <div class="msg-actions">
+                                <button class="link" @onclick="() => CopyAsync(m)">
+                                    @(_copiedId == m.Id ? "copied" : "copy")
+                                </button>
+                                @if (isLastAnswer && !_busy)
+                                {
+                                    <button class="link" @onclick="RegenerateAsync">regenerate</button>
+                                }
+                            </div>
+
+                            @if (m.TokenCount is > 0 || m.DurationMs is > 0)
+                            {
+                                <div class="msg-foot">
+                                    @if (m.TokenCount is > 0)
+                                    {
+                                        <span>@m.TokenCount.Value.ToString("N0") tokens</span>
+                                    }
+                                    @if (m.DurationMs is > 0)
+                                    {
+                                        <span>@((m.DurationMs.Value / 1000.0).ToString("0.0"))s</span>
+                                    }
+                                </div>
+                            }
                         }
                     </div>
                 }
@@ -95,18 +140,16 @@
                             <span>streaming</span>
                         </div>
                         <div class="msg-body">@((MarkupString)Markdown.ToHtml(_streaming))<span class="caret">▍</span></div>
-                    </div>
-                }
 
-                @if (_tools.Count > 0)
-                {
-                    <div class="msg">
-                        <div class="msg-tools">
-                            @foreach (var tool in _tools)
-                            {
-                                <span class="tool-chip @(tool.Done ? "done" : "running")">⚙ @tool.Name @(tool.Done ? "ok" : "…")</span>
-                            }
-                        </div>
+                        @if (_tools.Count > 0)
+                        {
+                            <div class="msg-tools">
+                                @foreach (var tool in _tools)
+                                {
+                                    <span class="tool-chip @(tool.Done ? "done" : "running")">⚙ @tool.Name @(tool.Done ? "ok" : "…")</span>
+                                }
+                            </div>
+                        }
                     </div>
                 }
             </div>
@@ -143,10 +186,14 @@
             <span>@(_providerLabel)</span>
         </div>
     </div>
+
+    <NovaDialog @ref="_dialog" />
 </div>
 
 @code {
     [Parameter] public string? ConversationId { get; set; }
+
+    private NovaDialog _dialog = default!;
 
     private static readonly string[] Prompts =
     [
@@ -162,6 +209,7 @@
     private string _streaming = "";
     private string? _error;
     private bool _busy;
+    private long _copiedId;
 
     private IReadOnlyList<ProviderRecord> _providers = [];
     private IReadOnlyList<ModelRecord> _models = [];
@@ -246,6 +294,8 @@
 
         _title = conversation.Title;
         _messages.AddRange(await Conversations.GetMessagesAsync(_conversationId));
+        Services.UiLog.Write($"thread {_conversationId}: {_messages.Count} msgs, busy={_busy}, " +
+            string.Join(",", _messages.Select(m => $"{m.Id}:{m.Role}")));
         await ScrollAsync();
         await InvokeAsync(StateHasChanged);
     }
@@ -292,10 +342,34 @@
 
         var prompt = _input.Trim();
         _input = "";
+        await RunAsync(prompt, addUserMessage: true);
+    }
+
+    /// <summary>Re-runs the last user turn: drop the answer it produced, ask again.</summary>
+    private async Task RegenerateAsync()
+    {
+        if (_busy) return;
+
+        var lastUser = _messages.LastOrDefault(m => m.Role == MessageRole.User);
+        var lastAnswer = _messages.LastOrDefault(m => m.Role == MessageRole.Assistant);
+        if (lastUser is null) return;
+
+        if (lastAnswer is not null)
+        {
+            await Conversations.DeleteMessageAsync(lastAnswer.Id);
+            _messages.Remove(lastAnswer);
+        }
+
+        await RunAsync(lastUser.Content, addUserMessage: false);
+    }
+
+    private async Task RunAsync(string prompt, bool addUserMessage)
+    {
         _error = null;
         _busy = true;
         _streaming = "";
         _tools.Clear();
+        _copiedId = 0;
 
         var provider = _providers.FirstOrDefault(p => p.Id == _providerId);
         if (provider is null || string.IsNullOrWhiteSpace(_model))
@@ -312,13 +386,16 @@
             _title = created.Title;
         }
 
-        var userMessage = await Conversations.AddMessageAsync(new Message
+        if (addUserMessage)
         {
-            ConversationId = _conversationId,
-            Role = MessageRole.User,
-            Content = prompt,
-        });
-        _messages.Add(userMessage);
+            var userMessage = await Conversations.AddMessageAsync(new Message
+            {
+                ConversationId = _conversationId,
+                Role = MessageRole.User,
+                Content = prompt,
+            });
+            _messages.Add(userMessage);
+        }
 
         _cts = new CancellationTokenSource();
         var sw = Stopwatch.StartNew();
@@ -349,6 +426,7 @@
                         toolCalls++;
                         _tools.Add((started.Name, false));
                         await InvokeAsync(StateHasChanged);
+                        await ScrollAsync();
                         break;
 
                     case AgentEvent.ToolFinished finished:
@@ -360,22 +438,16 @@
                     case AgentEvent.Completed completed:
                         inputTokens = completed.Usage.InputTokens;
                         outputTokens = completed.Usage.OutputTokens;
-                        _messages.Add(new Message
-                        {
-                            ConversationId = _conversationId,
-                            Role = MessageRole.Assistant,
-                            Content = completed.Text,
-                            ModelId = _model,
-                            ProviderId = provider.Id,
-                            CreatedAt = DateTimeOffset.Now,
-                            TokenCount = outputTokens,
-                        });
                         _streaming = "";
-                        _title = (await Conversations.GetConversationAsync(_conversationId))?.Title ?? _title;
+                        // The agent already stored the turn, so read it back instead
+                        // of guessing at the id, tokens and tools it recorded.
+                        await LoadThreadAsync();
+                        _title = (await Conversations.GetConversationAsync(_conversationId!))?.Title ?? _title;
                         break;
 
                     case AgentEvent.Failed failed:
                         _error = failed.Message;
+                        await LoadThreadAsync();
                         break;
                 }
             }
@@ -411,6 +483,46 @@
             await InvokeAsync(StateHasChanged);
             await ScrollAsync();
         }
+    }
+
+    private async Task LoadThreadAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_conversationId)) return;
+
+        var messages = await Conversations.GetMessagesAsync(_conversationId);
+        _messages.Clear();
+        _messages.AddRange(messages);
+    }
+
+    private static IReadOnlyList<string> ToolsOf(Message message) =>
+        string.IsNullOrWhiteSpace(message.Tools)
+            ? []
+            : message.Tools.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    private async Task CopyAsync(Message message)
+    {
+        try
+        {
+            await JS.InvokeAsync<bool>("nova.copy", message.Content);
+            _copiedId = message.Id;
+        }
+        catch
+        {
+            // clipboard can be refused; leave the button as-is
+        }
+    }
+
+    private async Task RenameAsync()
+    {
+        if (_conversationId is null) return;
+
+        var name = await _dialog.PromptAsync("Rename conversation", _title);
+
+        if (string.IsNullOrWhiteSpace(name) || name.Trim() == _title) return;
+
+        await Conversations.RenameAsync(_conversationId, name);
+        _title = name.Trim();
+        AppEvents.RaiseConversationsChanged();
     }
 
     private void Stop()

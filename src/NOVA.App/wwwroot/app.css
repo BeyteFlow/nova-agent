@@ -171,21 +171,49 @@ button, input, select, textarea { font: inherit; color: inherit; }
     padding: 4px 8px 8px;
 }
 
-.conv-item {
-    display: block;
-    padding: 9px 12px;
+.conv-row {
+    display: flex;
+    align-items: center;
     margin: 2px 0;
     border-radius: 7px;
+    border-left: 2px solid transparent;
+}
+
+.conv-row:hover { background: var(--panel-2); }
+.conv-row.active { background: var(--panel-3); border-left-color: var(--amber); }
+
+.conv-item {
+    flex: 1;
+    min-width: 0;
+    padding: 9px 6px 9px 12px;
     color: var(--text-dim);
     font-size: 13.5px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    border-left: 2px solid transparent;
 }
 
-.conv-item:hover { background: var(--panel-2); text-decoration: none; color: var(--text); }
-.conv-item.active { background: var(--panel-3); border-left-color: var(--amber); color: var(--text); }
+.conv-row:hover .conv-item { text-decoration: none; color: var(--text); }
+.conv-row.active .conv-item { color: var(--text); }
+
+.conv-del {
+    width: 24px;
+    height: 24px;
+    margin-right: 6px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--text-faint);
+    font-size: 11px;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.12s ease, color 0.12s ease;
+}
+
+.conv-row:hover .conv-del,
+.conv-row.active .conv-del { opacity: 1; }
+.conv-del:hover { color: var(--red); background: var(--panel); }
 
 .conv-empty {
     padding: 10px 12px;
@@ -282,8 +310,26 @@ button, input, select, textarea { font: inherit; color: inherit; }
     flex-wrap: wrap;
 }
 
-.chat-title { flex: 1; min-width: 160px; }
-.chat-title h2 { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-title { flex: 1; min-width: 160px; display: flex; align-items: center; gap: 8px; }
+.chat-title h2 { min-width: 0; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Rename is rare; keep it out of the way until the header is hovered. */
+.title-edit {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: none;
+    color: var(--text-faint);
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.12s ease, border-color 0.12s ease;
+}
+.chat-head:hover .title-edit { opacity: 1; }
+.title-edit:hover { border-color: var(--line-strong); color: var(--text); }
 
 .model-picker { display: flex; gap: 8px; align-items: center; min-width: 0; flex: 0 1 auto; }
 .model-picker .select { max-width: 190px; }
@@ -717,3 +763,86 @@ html[data-theme="light"] ::-webkit-scrollbar-thumb { background: #cfc8b8; border
 }
 .msg-body pre.code-block code { background: none; border: 0; padding: 0; }
 .msg-body strong { color: var(--text); font-weight: 600; }
+
+/* ---------- message actions ---------- */
+.msg-actions {
+    display: flex;
+    gap: 14px;
+    margin: 8px 0 0 14px;
+    opacity: 0.35;
+    transition: opacity 0.12s ease;
+}
+
+.msg:hover .msg-actions,
+.msg-actions:focus-within { opacity: 1; }
+
+.msg-actions .link {
+    border: 0;
+    background: none;
+    padding: 0;
+    color: var(--text-faint);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    text-transform: lowercase;
+    cursor: pointer;
+}
+
+.msg-actions .link:hover { color: var(--amber); }
+
+.msg-foot {
+    display: flex;
+    gap: 10px;
+    margin: 6px 0 0 14px;
+    color: var(--text-faint);
+    font-family: var(--mono);
+    font-size: 10.5px;
+}
+
+.msg-assistant .msg-tools { margin: 10px 0 0 14px; }
+
+/* Keyboard users get a visible ring everywhere; the mouse gets nothing extra. */
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+button:disabled { cursor: default; }
+
+html[data-theme="light"] .conv-row:hover { background: #efe9db; }
+html[data-theme="light"] .conv-row.active { background: #e7e0cf; }
+html[data-theme="light"] .conv-del:hover { background: #fff; }
+html[data-theme="light"] .tool-chip.done { border-color: #b9d3b5; }
+
+/* ---------- dialog ---------- */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: grid;
+    place-items: center;
+    background: rgba(8, 10, 9, 0.62);
+    backdrop-filter: blur(2px);
+    animation: fade-in 0.12s ease;
+}
+
+.modal {
+    width: min(420px, calc(100vw - 64px));
+    padding: 22px 24px 18px;
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    background: var(--panel);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.modal h3 { font-size: 15px; margin-bottom: 8px; }
+.modal p { color: var(--text-dim); font-size: 13.5px; line-height: 1.5; margin-bottom: 16px; }
+.modal .input { margin-bottom: 4px; }
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+html[data-theme="light"] .modal-overlay { background: rgba(40, 36, 26, 0.35); }
+html[data-theme="light"] .modal { box-shadow: 0 24px 60px rgba(60, 52, 34, 0.22); }

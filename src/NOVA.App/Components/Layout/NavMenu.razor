@@ -29,7 +29,10 @@
     }
     @foreach (var c in _conversations)
     {
-        <a class="conv-item @(IsActive(c.Id) ? "active" : "")" href="chat/@c.Id" title="@c.Title">@c.Title</a>
+        <div class="conv-row @(IsActive(c.Id) ? "active" : "")">
+            <a class="conv-item" href="chat/@c.Id" title="@c.Title">@c.Title</a>
+            <button class="conv-del" title="Delete conversation" @onclick="() => DeleteAsync(c)" @onclick:stopPropagation="true">✕</button>
+        </div>
     }
 </div>
 
@@ -56,9 +59,12 @@
     </div>
 </div>
 
+<NovaDialog @ref="_dialog" />
+
 @code {
     private IReadOnlyList<Conversation> _conversations = [];
     private NovaSettings _settings = new();
+    private NovaDialog _dialog = default!;
 
     protected override async Task OnInitializedAsync()
     {
@@ -93,6 +99,23 @@
     }
 
     private void NewChat() => Nav.NavigateTo("");
+
+    private async Task DeleteAsync(Conversation conversation)
+    {
+        var confirm = await _dialog.AskAsync(
+            "Delete conversation",
+            $"“{conversation.Title}” and its messages go away. This cannot be undone.",
+            "Delete",
+            danger: true);
+
+        if (confirm is null) return;
+
+        await Conversations.DeleteAsync(conversation.Id);
+        _conversations = await Conversations.GetConversationsAsync();
+
+        // Deleting the open conversation leaves the chat page pointing at nothing.
+        if (IsActive(conversation.Id)) Nav.NavigateTo("");
+    }
 
     private bool IsActive(string id) => Nav.Uri.Contains($"/chat/{id}", StringComparison.OrdinalIgnoreCase);
 

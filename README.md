@@ -1,4 +1,4 @@
-# NOVA
+﻿# NOVA
 
 A privacy-first, local-first personal AI assistant for Windows. Nothing leaves the
 machine unless the user says so.
@@ -10,14 +10,29 @@ Submission write-up: [`docs/submission.md`](docs/submission.md).
 
 | Project | What it is |
 |---|---|
-| `src/NOVA.App` | .NET MAUI Blazor Hybrid desktop app — chat, documents, memory, settings, privacy center |
+| `src/NOVA.App` | .NET MAUI Blazor Hybrid desktop app â€” chat, documents, memory, settings, privacy center |
 | `src/NOVA.Core` | Models, abstractions, settings, no I/O |
 | `src/NOVA.Infrastructure` | SQLite/EF Core, providers, tools, documents, retrieval, privacy |
 | `src/NOVA.Observability` | Sentry gate, AI tracing wrapper, local JSONL trace store |
 | `src/NOVA.Agent` | Console harness that runs the same agent with one prompt |
-| `tests/NOVA.Tests` | 23 tests over tools, settings, retrieval and privacy |
+| `tests/NOVA.Tests` | 26 tests over tools, settings, retrieval, model discovery and privacy |
 
 Screenshots and a 46-second demo are in [`docs/media`](docs/media).
+
+## Chat
+
+One agent loop, two provider shapes (Ollama or any OpenAI-compatible endpoint), and
+the desktop affordances that make it usable day to day:
+
+- Streaming answers, with tool chips staying attached to the turn that ran them
+- Per-message footer: tokens and wall-clock time read back from the stored message
+- `copy` and `regenerate` on any answer, `âœŽ` to rename, `âœ•` to delete a conversation
+- Settings â†’ Providers â†’ **Fetch from provider** lists the models the endpoint serves
+  (`/api/tags` for Ollama, `/models` with a bearer key for cloud) instead of making you
+  type model IDs from memory
+
+Confirm and rename use an in-app sheet, not `window.confirm` â€” WebView2 titles the
+native dialog "0.0.0.1 says".
 
 ## Privacy model
 
@@ -25,7 +40,7 @@ Screenshots and a 46-second demo are in [`docs/media`](docs/media).
 |---|---|
 | Local-only mode | Cloud providers are never constructed; no telemetry egress |
 | Telemetry consent | Required before `SentrySdk.Init()` is ever called |
-| Prompt content in telemetry | Off by default — spans carry models, timings, tokens, status only |
+| Prompt content in telemetry | Off by default â€” spans carry models, timings, tokens, status only |
 | API keys | Stored with DPAPI, not in the database or config |
 
 If consent is missing, `SentrySdk.Init()` is never called, so the SDK cannot open a
@@ -66,7 +81,7 @@ in the console harness.
 
 Import TXT, MD, CSV, JSON, PDF or DOCX. Text is chunked, embedded locally with a
 signed feature-hashing embedder (384 dimensions, no downloads) and retrieved by
-cosine similarity. It is lexical, not semantic — no embedding model is required, and
+cosine similarity. It is lexical, not semantic â€” no embedding model is required, and
 none of the content leaves the machine.
 
 ## Verify

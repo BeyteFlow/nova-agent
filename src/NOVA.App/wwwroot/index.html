@@ -24,7 +24,11 @@
         window.nova = {
             scrollBottom: function (id) {
                 const el = document.getElementById(id);
-                if (el) el.scrollTop = el.scrollHeight;
+                if (!el) return;
+                const toBottom = () => { el.scrollTop = el.scrollHeight; };
+                toBottom();
+                // Content rendered in this same frame only counts on the next one.
+                requestAnimationFrame(toBottom);
             },
             focus: function (id) {
                 const el = document.getElementById(id);
@@ -32,6 +36,29 @@
             },
             setTheme: function (theme) {
                 document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+            },
+            copy: async function (text) {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    return true;
+                } catch {
+                    // WebView2's https://0.0.0.0 origin is not a "secure context" for
+                    // the async clipboard API, so fall back to the old execCommand path.
+                    try {
+                        const box = document.createElement('textarea');
+                        box.value = text;
+                        box.setAttribute('readonly', '');
+                        box.style.position = 'fixed';
+                        box.style.opacity = '0';
+                        document.body.appendChild(box);
+                        box.select();
+                        const ok = document.execCommand('copy');
+                        document.body.removeChild(box);
+                        return ok;
+                    } catch {
+                        return false;
+                    }
+                }
             }
         };
     </script>

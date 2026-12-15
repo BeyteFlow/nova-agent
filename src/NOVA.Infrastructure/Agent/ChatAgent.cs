@@ -73,10 +73,15 @@ public sealed class ChatAgent(
         var sw = Stopwatch.StartNew();
         var text = new StringBuilder();
         var usage = new Usage();
+        var toolNames = new List<string>();
+
+        // Group every span of this turn under the conversation, so a multi-turn
+        // session can be replayed even though the SDK does not set this itself.
+        Activity.Current?.SetTag("gen_ai.conversation.id", request.ConversationId);
 
         // C# forbids `yield` inside try/catch, so drive the iterator manually and
         // translate failures at the call site.
-        await using var inner = ExecuteAsync(client, messages, options, request.Settings.Streaming, text, usage, ct)
+        await using var inner = ExecuteAsync(client, messages, options, request.Settings.Streaming, text, usage, toolNames, ct)
             .GetAsyncEnumerator(ct);
 
         while (true)
@@ -110,6 +115,8 @@ public sealed class ChatAgent(
                     ProviderId = request.Provider.Id,
                     ModelId = request.Model,
                     Status = "failed",
+                    Tools = JoinTools(toolNames),
+                    DurationMs = (int)sw.ElapsedMilliseconds,
                 }, CancellationToken.None);
 
                 yield return new AgentEvent.Failed(failure.Message);
@@ -131,12 +138,17 @@ public sealed class ChatAgent(
             ModelId = request.Model,
             TokenCount = usage.Output,
             Status = "complete",
+            Tools = JoinTools(toolNames),
+            DurationMs = (int)sw.ElapsedMilliseconds,
         }, ct);
 
         yield return new AgentEvent.Completed(
             text.ToString(),
             new AgentUsage(usage.Input, usage.Output, usage.ToolCalls, sw.Elapsed));
     }
+
+    private static string? JoinTools(List<string> names) =>
+        names.Count == 0 ? null : string.Join(",", names.Distinct());
 
     private ChatOptions BuildOptions(AgentRequest request) => AiTracing.Instrument(new ChatOptions
     {
@@ -154,6 +166,7 @@ public sealed class ChatAgent(
         bool streaming,
         StringBuilder text,
         Usage usage,
+        List<string> toolNames,
         [EnumeratorCancellation] CancellationToken ct)
     {
         if (streaming)
@@ -174,6 +187,7 @@ public sealed class ChatAgent(
                             break;
                         case FunctionCallContent call:
                             usage.ToolCalls++;
+                            toolNames.Add(call.Name);
                             pendingCalls.Enqueue(call.Name);
                             yield return new AgentEvent.ToolStarted(call.Name);
                             break;
@@ -200,6 +214,7 @@ public sealed class ChatAgent(
                     if (c is FunctionCallContent call)
                     {
                         usage.ToolCalls++;
+                        toolNames.Add(call.Name);
                         yield return new AgentEvent.ToolStarted(call.Name);
                     }
 
@@ -248,7 +263,11 @@ public sealed class ChatAgent(
                 m.Content));
         }
 
-        messages.Add(new ChatMessage(ChatRole.User, request.Prompt));
+        // Regenerating re-sends the last user turn, which is already in history.
+        var lastUser = history.LastOrDefault(m => m.Role == MessageRole.User);
+        if (lastUser is null || !string.Equals(lastUser.Content.Trim(), request.Prompt.Trim(), StringComparison.Ordinal))
+            messages.Add(new ChatMessage(ChatRole.User, request.Prompt));
+
         return messages;
     }
 }

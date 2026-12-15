@@ -194,8 +194,15 @@
 
                     <div class="divider"></div>
 
-                    <h3>Models</h3>
-                    <div class="card-sub">Provider-specific model IDs. The default is preselected in chat.</div>
+                    <div class="row between">
+                        <div>
+                            <h3>Models</h3>
+                            <div class="card-sub">Provider-specific model IDs. The default is preselected in chat.</div>
+                        </div>
+                        <button class="btn sm" @onclick="FetchModelsAsync" disabled="@_saving">
+                            @(_fetching ? "Fetching…" : "Fetch from provider")
+                        </button>
+                    </div>
 
                     <div class="list">
                         @foreach (var m in _models)
@@ -261,6 +268,7 @@
     private string _keyEdit = "";
     private string _modelDraft = "";
     private string _modelDisplay = "";
+    private bool _fetching;
 
     private readonly string _dataDirectory = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NOVA");
@@ -351,9 +359,51 @@
         _models = await Catalog.GetModelsAsync(provider.Id);
     }
 
-    private async Task SaveProviderAsync()
+    /// <summary>Asks the provider what it can serve, then stores anything new.</summary>
+    private async Task FetchModelsAsync()
     {
         if (_editing is null) return;
+
+        _fetching = true;
+        _notice = null;
+
+        try
+        {
+            var key = await Secrets.GetAsync(ProviderFactory.SecretKeyFor(_editing.Id));
+            var names = await ModelDiscovery.FetchAsync(_editing, key);
+
+            var existing = _models.Select(m => m.ModelName).ToHashSet(StringComparer.Ordinal);
+            var added = 0;
+
+            foreach (var name in names.Where(n => !existing.Contains(n)))
+            {
+                await Catalog.SaveModelAsync(new ModelRecord
+                {
+                    ProviderId = _editing.Id,
+                    ModelName = name,
+                    DisplayName = name,
+                    IsDefault = _models.Count == 0 && added == 0,
+                });
+                added++;
+            }
+
+            _models = await Catalog.GetModelsAsync(_editing.Id);
+            _notice = added == 0
+                ? $"Provider listed {names.Count} model(s); nothing new."
+                : $"Added {added} model(s) from {_editing.Name}.";
+        }
+        catch (Exception ex)
+        {
+            _notice = $"Model list failed: {ex.Message}";
+        }
+        finally
+        {
+            _fetching = false;
+        }
+    }
+
+    private async Task SaveProviderAsync()
+    {        if (_editing is null) return;
 
         _saving = true;
         try
