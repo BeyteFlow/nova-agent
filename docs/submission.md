@@ -33,12 +33,12 @@ I wanted to find out whether those two goals can coexist, and where they break.
 
 ## Demo
 
-The desktop app, asking for two tools in one turn — `calculate` then `get_time` —
-then the privacy center showing exactly what left the machine:
-
-https://github.com/BeyteFlow/nova-agent/raw/master/docs/media/nova-demo.mp4
+46 seconds: the desktop app answering one prompt with two tools — `calculate` then
+`get_time` — then the privacy center showing exactly what left the machine.
 
 [![NOVA answering a tool-using prompt](media/app-10-chat-tools.png)](https://github.com/BeyteFlow/nova-agent/raw/master/docs/media/nova-demo.mp4)
+
+*(click the frame for the MP4)*
 
 The console equivalent of the same code path:
 
@@ -77,6 +77,20 @@ var options = new ChatOptions { ModelId = cfg.Model, Tools = tools }
 
 Plus `SentrySdk.Init(...)` with `TracesSampleRate = 1.0` and a `BeforeSend` that
 strips `Request` and `User`.
+
+### Run it
+
+```powershell
+dotnet workload install maui-windows         # .NET 10 SDK + MAUI
+dotnet build src/NOVA.App
+.\src\NOVA.App\bin\Debug\net10.0-windows10.0.19041.0\win-x64\NOVA.App.exe
+```
+
+An Ollama provider is seeded on first run; point it at a local model, or add a cloud
+provider and key in Settings. `Copy-Item .env.example .env` and
+`dotnet run --project src/NOVA.Agent -- "..."` runs the same agent without the UI.
+Privacy switches, data locations and the enforcement points are in
+[`docs/privacy.md`](https://github.com/BeyteFlow/nova-agent/blob/master/docs/privacy.md).
 
 ## How I Traced My Agent with Sentry
 

@@ -26,7 +26,7 @@ public sealed class ProviderFactory(ISecretStore secrets, IPrivacyService privac
             throw new InvalidOperationException(
                 settings.LocalOnlyMode
                     ? "Local-only mode is on. Cloud providers are disabled."
-                    : "Cloud use needs explicit consent first (Settings â†’ Privacy).");
+                    : "Cloud use needs explicit consent first (Settings → Privacy).");
 
         if (!isCloud)
         {
