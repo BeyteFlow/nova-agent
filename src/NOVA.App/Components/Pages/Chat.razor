@@ -36,7 +36,7 @@
                 }
             </select>
 
-            <input class="input" style="width:210px" list="model-options" @bind="_model" title="@_model" disabled="@_busy" placeholder="model" />
+            <input class="input" style="width:300px" list="model-options" @bind="_model" title="@_model" disabled="@_busy" placeholder="model" />
             <datalist id="model-options">
                 @foreach (var m in _models)
                 {
@@ -105,41 +105,53 @@
                                 </div>
                             }
 
-                            <div class="msg-actions">
-                                <button class="link" @onclick="() => CopyAsync(m)">
-                                    @(_copiedId == m.Id ? "copied" : "copy")
-                                </button>
-                                @if (isLastAnswer && !_busy)
+                            <div class="msg-meta-row">
+                                @if (m.TokenCount is > 0 || m.DurationMs is > 0)
                                 {
-                                    <button class="link" @onclick="RegenerateAsync">regenerate</button>
+                                    <div class="msg-foot">
+                                        @if (m.TokenCount is > 0)
+                                        {
+                                            <span>@m.TokenCount.Value.ToString("N0") tokens</span>
+                                        }
+                                        @if (m.DurationMs is > 0)
+                                        {
+                                            <span>@((m.DurationMs.Value / 1000.0).ToString("0.0"))s</span>
+                                        }
+                                    </div>
                                 }
-                            </div>
 
-                            @if (m.TokenCount is > 0 || m.DurationMs is > 0)
-                            {
-                                <div class="msg-foot">
-                                    @if (m.TokenCount is > 0)
+                                <div class="msg-actions">
+                                    <button class="link" @onclick="() => CopyAsync(m)">
+                                        @(_copiedId == m.Id ? "copied" : "copy")
+                                    </button>
+                                    @if (isLastAnswer && !_busy)
                                     {
-                                        <span>@m.TokenCount.Value.ToString("N0") tokens</span>
-                                    }
-                                    @if (m.DurationMs is > 0)
-                                    {
-                                        <span>@((m.DurationMs.Value / 1000.0).ToString("0.0"))s</span>
+                                        <button class="link" @onclick="RegenerateAsync">regenerate</button>
                                     }
                                 </div>
-                            }
+                            </div>
                         }
                     </div>
                 }
 
-                @if (!string.IsNullOrEmpty(_streaming))
+                @if (_busy || !string.IsNullOrEmpty(_streaming))
                 {
                     <div class="msg msg-assistant">
                         <div class="msg-meta">
                             <span class="msg-role">nova</span>
-                            <span>streaming</span>
+                            <span>@(_streaming.Length == 0 ? "thinking" : "streaming")</span>
                         </div>
-                        <div class="msg-body">@((MarkupString)Markdown.ToHtml(_streaming))<span class="caret">▍</span></div>
+                        <div class="msg-body">
+                            @if (_streaming.Length == 0)
+                            {
+                                <span class="muted">working…</span>
+                            }
+                            else
+                            {
+                                @((MarkupString)Markdown.ToHtml(_streaming))
+                            }
+                            <span class="caret">▍</span>
+                        </div>
 
                         @if (_tools.Count > 0)
                         {
