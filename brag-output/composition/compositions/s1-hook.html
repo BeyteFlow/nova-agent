@@ -1,0 +1,71 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #0c0e0d;
+      font-family: Inter, sans-serif;
+      color: #e9e7df;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .wrap {
+      width: 1280px;
+      margin-left: -40px;
+    }
+    .kicker {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 28px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #e0a83c;
+    }
+    .rule {
+      display: block;
+      width: 92px;
+      height: 1px;
+      background: #7a5c22;
+    }
+    h1 {
+      margin-top: 34px;
+      max-width: 1180px;
+      font-size: 100px;
+      font-weight: 900;
+      letter-spacing: -0.035em;
+      line-height: 1.04;
+    }
+    .dot { color: #e0a83c; }
+  </style>
+
+  <div id="root" data-composition-id="s1" data-width="1920" data-height="1080">
+    <div class="wrap">
+      <div id="s1-kicker" class="kicker clip" data-start="0" data-duration="3">
+        <span id="s1-rule" class="rule"></span>Private by default
+      </div>
+      <h1 id="s1-head" class="clip" data-start="0" data-duration="3">
+        Ask, and the answer stays here<span class="dot">.</span>
+      </h1>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(
+      "#s1-rule",
+      { scaleX: 0, transformOrigin: "left center" },
+      { scaleX: 1, duration: 0.4, ease: "power2.out" },
+      0.15,
+    );
+    tl.fromTo(
+      ".wrap",
+      { y: 10 },
+      { y: 0, duration: 2.8, ease: "power2.out" },
+      0,
+    );
+    window.__timelines["s1"] = tl;
+  </script>
+</template>

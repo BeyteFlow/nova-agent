@@ -1,0 +1,1 @@
+I pointed Sentry at NOVA, my local-first AI assistant for Windows, and it caught a square-root answer burning 4 round-trips and 2,488 tokens — it now takes one round-trip and 1,134. The app runs on your machine, keeps its traces there, and only calls the cloud when you say so. #sentrychallenge

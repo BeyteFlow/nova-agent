@@ -1,0 +1,323 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #0c0e0d;
+      font-family: Inter, sans-serif;
+      color: #e9e7df;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #s2-window {
+      width: 1460px;
+      height: 800px;
+      border: 1px solid #272d28;
+      border-radius: 14px;
+      background: #121513;
+      overflow: hidden;
+      display: flex;
+    }
+    .rail {
+      width: 268px;
+      flex: none;
+      border-right: 1px solid #272d28;
+      padding: 26px 20px;
+    }
+    .brand {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+    .brand .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #e0a83c;
+      display: inline-block;
+    }
+    .tagline {
+      margin-top: 10px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #6f756e;
+    }
+    .new-chat {
+      margin-top: 28px;
+      border: 1px solid #394138;
+      border-radius: 10px;
+      padding: 13px 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 16px;
+    }
+    .new-chat .plus { color: #e0a83c; font-size: 18px; line-height: 1; }
+    .section {
+      margin-top: 30px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: #6f756e;
+    }
+    .conv {
+      margin-top: 14px;
+      font-size: 16px;
+      color: #a8aca4;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .head {
+      height: 74px;
+      flex: none;
+      border-bottom: 1px solid #272d28;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .head .title {
+      flex: 1;
+      font-size: 19px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chip-static {
+      border: 1px solid #394138;
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-size: 14px;
+      color: #a8aca4;
+      white-space: nowrap;
+    }
+    .body {
+      flex: 1;
+      padding: 34px 40px 0;
+      min-height: 0;
+    }
+    .meta {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #6f756e;
+    }
+    .meta .you { color: #e0a83c; }
+    .bubble {
+      margin-top: 12px;
+      background: #1d221e;
+      border-radius: 12px;
+      padding: 16px 20px;
+      font-size: 28px;
+      line-height: 1.4;
+    }
+    .answer { margin-top: 30px; }
+    .answer .lines {
+      margin-top: 12px;
+      border-left: 2px solid #e0a83c;
+      padding-left: 18px;
+    }
+    .answer .lines p {
+      font-size: 28px;
+      line-height: 1.5;
+    }
+    .answer .lines p + p { margin-top: 6px; }
+    .answer .lines strong { font-weight: 700; }
+    .tools {
+      margin-top: 20px;
+      display: flex;
+      gap: 10px;
+    }
+    .tool {
+      border: 1px solid #394138;
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      color: #7fbf7a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tool .bulb {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #7fbf7a;
+      display: inline-block;
+    }
+    .foot {
+      margin-top: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .foot .cost {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 13px;
+      color: #6f756e;
+      display: flex;
+      gap: 22px;
+    }
+    .foot .acts {
+      display: flex;
+      gap: 8px;
+    }
+    .foot .acts span {
+      border: 1px solid #272d28;
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: lowercase;
+      color: #6f756e;
+    }
+    .composer {
+      margin: 0 40px 18px;
+      border: 1px solid #272d28;
+      border-radius: 12px;
+      padding: 18px 20px;
+      font-size: 19px;
+      color: #6f756e;
+    }
+    .composer .hint {
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 10.5px;
+      letter-spacing: 0.1em;
+      text-transform: lowercase;
+      color: #4e534c;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s2" data-width="1920" data-height="1080">
+    <div id="s2-window">
+      <div id="s2-frame" style="display:flex;width:100%;height:100%">
+        <aside class="rail" data-layout-ignore>
+          <div class="brand">NOVA<span class="dot"></span></div>
+          <div class="tagline">Local-first assistant</div>
+          <div class="new-chat"><span>New conversation</span><span class="plus">+</span></div>
+          <div class="section">Conversations</div>
+          <div class="conv">Sum and clock check</div>
+          <div class="conv">Square root check</div>
+        </aside>
+
+        <section class="main">
+          <header class="head" data-layout-ignore>
+            <div class="title">Add up 128, 99 and 47, then tell me the time.</div>
+            <div class="chip-static">TokenRouter (cloud)</div>
+            <div class="chip-static">deepseek/deepseek-v4.1-flash-1017-free</div>
+          </header>
+
+          <div class="body">
+            <div id="s2-user" class="clip" data-start="0.6" data-duration="5.3">
+              <div class="meta" data-layout-ignore><span class="you">You</span>&nbsp;&nbsp;19:40</div>
+              <div class="bubble">Add up 128, 99 and 47, then tell me the time.</div>
+            </div>
+
+            <div class="answer">
+              <div class="meta" data-layout-ignore>Nova&nbsp;&nbsp;19:40&nbsp;&nbsp;deepseek/deepseek-v4.1-flash-1017-free</div>
+              <div class="lines">
+                <p id="s2-line-1" class="clip" data-start="1.8" data-duration="4.2">
+                  Sum: 128 + 99 + 47 = <strong>274</strong>
+                </p>
+                <p id="s2-line-2" class="clip" data-start="2.6" data-duration="3.4">
+                  Time: 2026-12-15 19:40:23 (+05:30)
+                </p>
+              </div>
+
+              <div class="tools">
+                <div id="s2-chip-1" class="tool clip" data-layout-ignore data-start="3.1" data-duration="2.9">
+                  <span class="bulb"></span>calculate ok
+                </div>
+                <div id="s2-chip-2" class="tool clip" data-layout-ignore data-start="3.65" data-duration="2.35">
+                  <span class="bulb"></span>get_time ok
+                </div>
+              </div>
+
+              <div id="s2-foot" class="foot clip" data-layout-ignore data-start="4.2" data-duration="1.8">
+                <div class="cost"><span>125 tokens</span><span>11.9 s</span></div>
+                <div class="acts"><span>copy</span><span>regenerate</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="s2-composer" class="composer" data-layout-ignore>
+            Message NOVA…
+            <div class="hint"><span>cloud request · prompt leaves this machine</span><span>TokenRouter (cloud)</span></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo(
+      "#s2-frame",
+      { opacity: 0, y: 26 },
+      { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" },
+      0,
+    );
+    tl.fromTo("#s2-window", { scale: 1 }, { scale: 1.022, duration: 6, ease: "none" }, 0);
+
+    tl.fromTo(
+      "#s2-user",
+      { opacity: 0, y: 16 },
+      { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" },
+      0.6,
+    );
+    tl.fromTo(
+      "#s2-line-1",
+      { opacity: 0, x: -10 },
+      { opacity: 1, x: 0, duration: 0.32, ease: "power2.out" },
+      1.8,
+    );
+    tl.fromTo(
+      "#s2-line-2",
+      { opacity: 0, x: -10 },
+      { opacity: 1, x: 0, duration: 0.32, ease: "power2.out" },
+      2.6,
+    );
+    tl.fromTo(
+      "#s2-chip-1",
+      { opacity: 0, scale: 0.9 },
+      { opacity: 1, scale: 1, duration: 0.26, ease: "back.out(2)" },
+      3.1,
+    );
+    tl.fromTo(
+      "#s2-chip-2",
+      { opacity: 0, scale: 0.9 },
+      { opacity: 1, scale: 1, duration: 0.26, ease: "back.out(2)" },
+      3.65,
+    );
+    tl.fromTo(
+      "#s2-foot",
+      { opacity: 0, y: 8 },
+      { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" },
+      4.2,
+    );
+
+    window.__timelines["s2"] = tl;
+  </script>
+</template>

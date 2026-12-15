@@ -6,3 +6,11 @@ obj/
 *.db-wal
 .env
 .vs/
+
+# brag video build artifacts (the deliverables in brag-output/ are committed)
+brag-output/composition/node_modules/
+brag-output/composition/renders/
+brag-output/composition/.hyperframes/
+
+# bundled brag music: licence unverified for redistribution, keep it local
+brag-output/composition/assets/music/*.mp3

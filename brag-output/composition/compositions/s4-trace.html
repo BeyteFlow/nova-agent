@@ -1,0 +1,112 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #0c0e0d;
+      font-family: Inter, sans-serif;
+      color: #e9e7df;
+    }
+    .layer {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .old {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 32px;
+      letter-spacing: 0.05em;
+      color: #6f756e;
+      text-decoration: line-through;
+      text-decoration-color: #4e534c;
+      text-decoration-thickness: 2px;
+    }
+    .fixline {
+      margin-top: 34px;
+      font-size: 92px;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      line-height: 1.05;
+    }
+    .fixline .num { color: #e0a83c; }
+    .brand .mark {
+      font-size: 150px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+    }
+    .brand .dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #e0a83c;
+      display: inline-block;
+    }
+    .brand .tag {
+      margin-top: 26px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 24px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #a8aca4;
+    }
+    .brand .fine {
+      margin-top: 16px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 18px;
+      letter-spacing: 0.08em;
+      color: #6f756e;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s4" data-width="1920" data-height="1080">
+    <div id="s4-compare" class="layer clip" data-start="0.1" data-duration="3.7">
+      <div class="old">√2 · 4 round-trips · 2,488 tokens</div>
+      <div id="s4-fix" class="fixline">1 round-trip · <span class="num">1,134 tokens</span></div>
+    </div>
+
+    <div id="s4-brand" class="layer brand clip" data-start="3.75" data-duration="2.55">
+      <div class="mark">NOVA<span class="dot"></span></div>
+      <div class="tag" data-layout-ignore>local-first assistant · Windows · .NET</div>
+      <div class="fine" data-layout-ignore>traced with Sentry · sent only when you say so</div>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo(
+      "#s4-compare",
+      { opacity: 0 },
+      { opacity: 1, duration: 0.3, ease: "power2.out" },
+      0.1,
+    );
+
+    // beat-locked: 15.85s (nearest strong cue 15.82s)
+    tl.fromTo(
+      "#s4-fix",
+      { opacity: 0, y: 20 },
+      { opacity: 1, y: 0, duration: 0.38, ease: "power3.out" },
+      1.65,
+    );
+
+    tl.to("#s4-compare", { opacity: 0, duration: 0.3, ease: "power1.in" }, 3.4);
+
+    // beat-locked: 18.00s (strong cue 18.01s)
+    tl.fromTo(
+      "#s4-brand",
+      { opacity: 0, y: 18 },
+      { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" },
+      3.75,
+    );
+
+    window.__timelines["s4"] = tl;
+  </script>
+</template>
