@@ -8,7 +8,7 @@ tags: devchallenge, sentrychallenge, dotnet, ai
 
 ## What I Built
 
-[NOVA](https://github.com/naheel0/nova-agent) is a privacy-first, local-first personal
+[NOVA](https://github.com/BeyteFlow/nova-agent) is a privacy-first, local-first personal
 AI assistant. The rule I designed it around is simple: **nothing leaves the machine
 unless the user says so.** It runs against a local model (Ollama) or any
 OpenAI-compatible cloud endpoint, executes a small set of local tools, and keeps
@@ -36,9 +36,9 @@ I wanted to find out whether those two goals can coexist, and where they break.
 The desktop app, asking for two tools in one turn — `calculate` then `get_time` —
 then the privacy center showing exactly what left the machine:
 
-https://github.com/naheel0/nova-agent/raw/master/docs/media/nova-demo.mp4
+https://github.com/BeyteFlow/nova-agent/raw/master/docs/media/nova-demo.mp4
 
-[![NOVA answering a tool-using prompt](media/app-10-chat-tools.png)](https://github.com/naheel0/nova-agent/raw/master/docs/media/nova-demo.mp4)
+[![NOVA answering a tool-using prompt](media/app-10-chat-tools.png)](https://github.com/BeyteFlow/nova-agent/raw/master/docs/media/nova-demo.mp4)
 
 The console equivalent of the same code path:
 
@@ -53,7 +53,7 @@ NOVA: (17*23)+5 = 396, and the current time is 2026-12-10 06:52:42 UTC.
 
 ## Code
 
-Full source: **[github.com/naheel0/nova-agent](https://github.com/naheel0/nova-agent)**
+Full source: **[github.com/BeyteFlow/nova-agent](https://github.com/BeyteFlow/nova-agent)**
 
 The whole tracing setup is four calls. The order matters more than the code:
 
@@ -321,4 +321,4 @@ now that every turn records what it spent.
 ---
 
 *Built for the [Sentry Agent Tracing Challenge](https://dev.to/challenges/sentry-2026-12-02).
-Source: [naheel0/nova-agent](https://github.com/naheel0/nova-agent).*
+Source: [BeyteFlow/nova-agent](https://github.com/BeyteFlow/nova-agent).*
