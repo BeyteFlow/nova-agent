@@ -33,8 +33,9 @@ I wanted to find out whether those two goals can coexist, and where they break.
 
 ## Demo
 
-46 seconds: the desktop app answering one prompt with two tools — `calculate` then
-`get_time` — then the privacy center showing exactly what left the machine.
+42 seconds: the desktop app answering one prompt with two tools — `calculate` then
+`get_time` — then the document index, the privacy center showing exactly what left the
+machine, and the memories it kept.
 
 [![NOVA answering a tool-using prompt](media/app-10-chat-tools.png)](https://github.com/BeyteFlow/nova-agent/raw/master/docs/media/nova-demo.mp4)
 

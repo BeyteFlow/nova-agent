@@ -130,7 +130,7 @@ what "send to a model" means. Local-only mode is the switch that prevents all of
 
 Full model, data inventory and limits: [`docs/privacy.md`](docs/privacy.md).
 
-![Privacy center: cloud requests, consent state and export/delete](docs/media/app-05-privacy-log.png)
+![Privacy center: every cloud request written to a local, never-uploaded log](docs/media/app-05-privacy-log.png)
 
 ## Where data lives
 
@@ -161,8 +161,8 @@ without consent, stays off in local-only mode, transmits `gen_ai.invoke_agent` w
 model and tool spans when consent is on, and never contains the prompt text.
 
 Helper scripts: `demo.ps1` runs a batch of prompts so the Sentry AI dashboards have
-data, `shot.ps1`/`click.ps1` capture and drive the app for screenshots, `probe.ps1`
-prints window geometry.
+data, `shot.ps1`/`click.ps1` capture and drive the app for screenshots, `record.ps1`
+records the demo clip from the running window, `probe.ps1` prints window geometry.
 
 ## Troubleshooting
 
