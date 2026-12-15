@@ -209,6 +209,7 @@
     private string _streaming = "";
     private string? _error;
     private bool _busy;
+    private bool _scrollPending;
     private long _copiedId;
 
     private IReadOnlyList<ProviderRecord> _providers = [];
@@ -294,9 +295,7 @@
 
         _title = conversation.Title;
         _messages.AddRange(await Conversations.GetMessagesAsync(_conversationId));
-        Services.UiLog.Write($"thread {_conversationId}: {_messages.Count} msgs, busy={_busy}, " +
-            string.Join(",", _messages.Select(m => $"{m.Id}:{m.Role}")));
-        await ScrollAsync();
+        _scrollPending = true;
         await InvokeAsync(StateHasChanged);
     }
 
@@ -492,6 +491,16 @@
         var messages = await Conversations.GetMessagesAsync(_conversationId);
         _messages.Clear();
         _messages.AddRange(messages);
+        _scrollPending = true;
+    }
+
+    /// <summary>Scrolling has to wait for the DOM, so it runs after the render that added the messages.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_scrollPending) return;
+
+        _scrollPending = false;
+        await ScrollAsync();
     }
 
     private static IReadOnlyList<string> ToolsOf(Message message) =>
