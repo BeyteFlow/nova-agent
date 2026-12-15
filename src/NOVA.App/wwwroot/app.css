@@ -769,12 +769,10 @@ html[data-theme="light"] ::-webkit-scrollbar-thumb { background: #cfc8b8; border
     display: flex;
     gap: 14px;
     margin: 8px 0 0 14px;
-    opacity: 0.35;
-    transition: opacity 0.12s ease;
 }
 
-.msg:hover .msg-actions,
-.msg-actions:focus-within { opacity: 1; }
+/* Always visible: hover-only would be undiscoverable here, and pointer hover
+   inside the WebView2 host is unreliable enough not to lean on. */
 
 .msg-actions .link {
     border: 0;

@@ -1,5 +1,5 @@
 ---
-title: One Square Root Cost Me 2,734 Tokens: Debugging a Privacy-First .NET Agent with Sentry
+title: One Square Root Cost Me 4 Round-Trips and 2,488 Tokens: Tracing It With Sentry
 published: false
 tags: devchallenge, sentrychallenge, dotnet, ai
 ---
@@ -16,7 +16,8 @@ conversation history in SQLite.
 
 For this challenge I built the agent core: a .NET 10 app that puts a local
 model and a cloud model behind one `IChatClient` from `Microsoft.Extensions.AI`,
-runs four local tools (`calculate`, `get_time`, `search_notes`, `save_note`), and
+runs seven local tools (arithmetic, clock, document and conversation search,
+notes, file metadata, text stats), and
 sends agent traces to Sentry. It ships as both a console harness and a MAUI Blazor
 desktop app — same agent, same tracing, with document retrieval, memory and a
 privacy center around it.
@@ -37,7 +38,7 @@ then the privacy center showing exactly what left the machine:
 
 https://github.com/naheel0/nova-agent/raw/master/docs/media/nova-demo.mp4
 
-[![NOVA answering a tool-using prompt](media/app-10-chat-tools.png)](media/nova-demo.mp4)
+[![NOVA answering a tool-using prompt](media/app-10-chat-tools.png)](https://github.com/naheel0/nova-agent/raw/master/docs/media/nova-demo.mp4)
 
 The console equivalent of the same code path:
 
@@ -210,7 +211,7 @@ guessed another syntax, failed again, then abandoned the tool.
 
 The failed tool spans were 20 ms each. The retry storm they caused was 27 seconds.
 
-<!-- Screenshot: AI Spans view of the failing trace, showing the two red internal_error tool spans -->
+<!-- Screenshot: AI Spans view of the failing trace, showing the three red internal_error tool spans -->
 
 ### 3. How I fixed it
 
@@ -263,15 +264,22 @@ and the privacy center that records every cloud request:
 | ![Chat with tool chips](media/app-10-chat-tools.png) | ![Indexed documents](media/app-09-documents.png) |
 | ![Privacy center](media/app-05-privacy-log.png) | ![Memory](media/app-06-memory.png) |
 
-Sentry (upload these to dev.to before publishing):
+Those are the real UI, not a mock. Answers stream, each turn keeps the tool chips it
+ran, and every reply carries its own token count and wall-clock time — the same
+numbers Sentry records, read back from the stored message. `copy` and `regenerate`
+sit under each answer, conversations can be renamed or deleted, and Settings can ask
+the provider what models it serves (`/api/tags` for Ollama, `/models` for cloud)
+instead of making you type model ids from memory.
 
-<!--
-1. Explore > Traces, filtered to transaction:gen_ai.invoke_agent
-2. AI Spans view of the failing sqrt trace (two internal_error tool spans)
-3. AI Spans view after the fix (single ok tool span)
-4. AI Agents > Models (latency/token comparison, cloud vs local)
-5. AI Agents > Tools (calculate error rate before vs after)
--->
+<!-- TODO before publishing: capture these five from Sentry and drop them in
+     above this line, replacing this comment:
+       1. Explore > Traces, filtered to transaction:gen_ai.invoke_agent
+       2. AI Spans on the failing sqrt trace (three internal_error tool spans)
+       3. AI Spans on the same query after the fix (one ok tool span)
+       4. AI Agents > Models (latency and tokens, cloud vs local)
+       5. AI Agents > Tools (calculate error rate before vs after)
+     Also drag media/*.png into the dev.to editor so the relative paths become
+     CDN URLs. -->
 
 All numbers above come from those traces. Every run is a real `gen_ai.invoke_agent`
 transaction with `gen_ai.chat` and `gen_ai.execute_tool` children.
@@ -289,21 +297,26 @@ showed there were four round-trips and an abandoned tool behind it.
 536  ->  593  ->  652  ->  707   input tokens
 ```
 
-That's 2,488 tokens to reach an answer that needed 1,134. Every failing tool call
-compounds: it costs a span, a retry, and a full re-send. Over a month of real use,
-one throwing tool would quietly double your spend.
+That's 2,488 input tokens to reach an answer that needed 1,134. Every failing tool
+call compounds: it costs a span, a retry, and a full re-send. Over a month of real
+use, one throwing tool would quietly double your spend.
 
 **Conversations: a real gap.** The .NET SDK does not emit
 `gen_ai.conversation.id` — I checked the assembly, and the string isn't in
-`Sentry.Extensions.AI` 7.1.0. So multi-turn sessions can't be grouped in the
-Conversations view yet. I tagged `nova.conversation_id` on the scope as a
-workaround, and it filters fine in Explore, but it won't populate Conversations
-until the SDK sets that attribute. If you're on Python or Node, you likely don't
-have this problem.
+`Sentry.Extensions.AI` 7.1.0. Nothing groups a multi-turn session for you. The fix
+turned out to be one line, set on the ambient activity the integration created:
 
-**What I'd do next:** wire `gen_ai.conversation.id` manually onto the ambient span
-so multi-turn NOVA sessions replay properly, and add a tool-error-rate alert — the
-sqrt bug would have been caught by "calculate error rate > 5%" on day one.
+```csharp
+Activity.Current?.SetTag("gen_ai.conversation.id", request.ConversationId);
+```
+
+Every `gen_ai.invoke_agent` transaction then carries the conversation id, so a
+session can be filtered in Explore and read end to end. I also keep
+`nova.conversation_id` on the scope as a second handle for dashboards.
+
+**What I'd do next:** a tool-error-rate alert — the sqrt bug would have been caught
+by "calculate error rate > 5%" on day one — and a per-conversation token budget,
+now that every turn records what it spent.
 
 ---
 
